@@ -306,7 +306,7 @@ async function submitForm() {
     return;
   }
   const text = composeText(state.kind, state.values);
-  const payload = {v: 1, kind: state.kind, title: REQUESTS[state.kind].title, text, fields: {...state.values}};
+  const payload = {v: 1, kind: state.kind, fields: {...state.values}};
   state.busy = true;
   render();
   let how = 'copy', error = '';
