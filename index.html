@@ -174,8 +174,12 @@ function resultHtml() {
   if (!r) return '';
   if (r.how === 'sent') return '<p class="ok">Заявка отправлена. Ждите ответа в боте.</p>';
   if (r.how === 'error') return `<p class="msg">Не удалось отправить: ${esc(r.error)}</p>`;
-  return `<p class="d">Отправка из приложения пока не подключена. Скопируйте текст заявки и отправьте его боту.</p>
+  if (r.how === 'no_bot') return `<p class="d">Эта страница открыта не из бота, поэтому заявка не может уйти сама. Откройте приложение кнопкой «Приложение» в боте (под полем ввода). Или скопируйте текст и отправьте боту вручную.</p>
     <div class="row2">
+      <button class="btn alt" data-act="copy">${state.copied ? 'Скопировано' : 'Скопировать'}</button>
+      <button class="btn alt" data-act="bot">Открыть бота</button>
+    </div>`;
+  return `<div class="row2">
       <button class="btn alt" data-act="copy">${state.copied ? 'Скопировано' : 'Скопировать'}</button>
       <button class="btn alt" data-act="bot">Открыть бота</button>
     </div>`;
@@ -290,10 +294,11 @@ async function deliver(payload) {
     if (!res.ok) throw new Error('сервер ответил ' + res.status);
     return 'sent';
   }
-  if (tg && tg.initData && typeof tg.sendData === 'function') {
-    try { tg.sendData(JSON.stringify(payload)); return 'sent'; } catch (e) { /* не из кнопки клавиатуры: копируем */ }
-  }
-  return 'copy';
+  if (!tg || typeof tg.sendData !== 'function') return 'no_bot';
+  if (!tg.initData) return 'no_bot';
+  // sendData закрывает приложение и передаёт заявку боту; из кнопки «Приложение» работает
+  tg.sendData(JSON.stringify(payload));
+  return 'sent';
 }
 
 async function submitForm() {
